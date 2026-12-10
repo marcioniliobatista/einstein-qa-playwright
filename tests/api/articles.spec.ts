@@ -70,35 +70,33 @@ test.describe("API - Criação e Validação de Artigos", () => {
     // 10. Leitura da resposta
     const articleBody = await articleResponse.json();
 
-    // 11. Validação da tipagem dos campos do artigo
+    // 11. Validação da estrutura principal
+    expect(articleBody.article).toBeDefined();
+
+    // 12. Validação da tipagem dos campos do artigo
     expect(typeof articleBody.article.slug).toBe("string");
     expect(typeof articleBody.article.title).toBe("string");
     expect(typeof articleBody.article.description).toBe("string");
     expect(typeof articleBody.article.body).toBe("string");
 
-    // 12. Validação da estrutura do autor
-    expect(typeof articleBody.article.author).toBe("object");
+    // 13. Validação da estrutura do autor
+    expect(articleBody.article.author).toBeDefined();
     expect(articleBody.article.author).not.toBeNull();
+    expect(typeof articleBody.article.author).toBe("object");
     expect(typeof articleBody.article.author.username).toBe("string");
 
-    // 13. Validação da data de criação
+    // 14. Validação da data de criação
     expect(typeof articleBody.article.createdAt).toBe("string");
     expect(Number.isNaN(Date.parse(articleBody.article.createdAt))).toBe(false);
 
-    // 14. Validação da estrutura do artigo
-    expect(articleBody.article).toBeDefined();
-
+    // 15. Validação do conteúdo retornado
     expect(articleBody.article.slug).toBeTruthy();
     expect(articleBody.article.title).toBe(userArticle.title);
     expect(articleBody.article.description).toBe(userArticle.description);
     expect(articleBody.article.body).toBe(userArticle.body);
 
-    // 15. Validação do autor
-    expect(articleBody.article.author).toBeDefined();
+    // 16. Validação dos dados do autor
     expect(articleBody.article.author.username).toBe(user.username);
-
-    // 16. Validação da data de criação
-    expect(articleBody.article.createdAt).toBeTruthy();
   });
 
   test("deve impedir criação de artigo sem token de autorização", async ({
