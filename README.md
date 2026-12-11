@@ -47,7 +47,7 @@ einstein-qa-playwright/
 
 ### Pré-requisitos
 
-- Node.js instalado.
+- Node.js 22 instalado.
 - npm instalado.
 - Acesso à aplicação Conduit e à API.
 
@@ -165,11 +165,16 @@ npx playwright test --headed
 
 Abre o navegador durante a execução dos testes, permitindo acompanhar as interações com a aplicação.
 
+### Executar com Playwright UI
+
+````bash
+npm run test:ui
+
 ### Executar em modo de depuração
 
 ```bash
 npx playwright test --debug
-```
+````
 
 Abre o Playwright Inspector para permitir a análise passo a passo da execução.
 
@@ -213,7 +218,7 @@ As principais estratégias utilizadas são:
 - **Seletores resilientes:** utilização de seletores semânticos do Playwright, como `getByRole`, `getByPlaceholder` e `getByText`.
 - **Sincronização automática:** utilização das esperas automáticas do Playwright e de `expect` para aguardar as condições esperadas, evitando esperas fixas.
 - **Isolamento de dados:** geração de usuários e artigos com identificadores únicos para evitar conflitos entre execuções.
-- **Limpeza de dados:** exclusão dos artigos criados por meio do `afterEach`, evitando acúmulo de dados no ambiente.
+- **Limpeza de dados:** exclusão automática do artigo criado no cenário E2E de sucesso por meio do `afterEach`, evitando o acúmulo desses artigos no ambiente.
 - **Execução controlada:** configuração de execução paralela local e controle de workers e retentativas no ambiente de CI.
 - **Diagnóstico de falhas:** captura de screenshots, vídeos e traces para facilitar a investigação de problemas.
 - **Sincronização de requisições:** utilização de `waitForResponse` para validar respostas da API durante os fluxos E2E.

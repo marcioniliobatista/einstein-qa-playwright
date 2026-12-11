@@ -1,19 +1,16 @@
 import { ArticlePage } from "../../pages/ArticlePage";
 import { test, expect } from "@playwright/test";
 
-// Dados necessários para a limpeza do teste
-let cleanupData: {
+// Dados de limpeza isolados por teste
+type CleanupData = {
   apiUrl: string;
   authToken: string;
   articleSlug: string | null;
-} | null = null;
+};
+
+const cleanupData = new WeakMap<object, CleanupData>();
 
 test.describe("E2E - Criação de Artigos", () => {
-  // 1. Preparar dados de limpeza antes de cada teste
-  test.beforeEach(async () => {
-    cleanupData = null;
-  });
-
   // ==================================================
   // CENÁRIO 1 - HAPPY PATH
   // ==================================================
@@ -21,7 +18,7 @@ test.describe("E2E - Criação de Artigos", () => {
   test("deve publicar um artigo pela interface com usuário autenticado via API", async ({
     request,
     page,
-  }) => {
+  }, testInfo) => {
     // 1. Identificador único
     const uniqueId = Date.now();
 
@@ -68,12 +65,12 @@ test.describe("E2E - Criação de Artigos", () => {
     // Inicializar Page Object
     const articlePage = new ArticlePage(page);
 
-    // Preparar dados para o teardown
-    cleanupData = {
+    // Preparar dados de limpeza associados a este teste
+    cleanupData.set(testInfo, {
       apiUrl,
       authToken,
       articleSlug: null,
-    };
+    });
 
     // 7. Injeção do JWT no Local Storage
     await page.addInitScript((token) => {
@@ -129,11 +126,15 @@ test.describe("E2E - Criação de Artigos", () => {
 
     expect(articleSlug).toBeTruthy();
 
-    if (!cleanupData) {
-      throw new Error("Dados de limpeza não inicializados");
+    // Recuperar os dados de limpeza deste teste
+    const testCleanupData = cleanupData.get(testInfo);
+
+    if (!testCleanupData) {
+      throw new Error("Dados de limpeza não encontrados para este teste");
     }
 
-    cleanupData.articleSlug = articleSlug;
+    // Registrar o slug para permitir a exclusão no teardown
+    testCleanupData.articleSlug = articleSlug;
 
     // 15. Validar publicação na página do artigo
     await articlePage.validateArticleTitle(article.title);
@@ -182,11 +183,6 @@ test.describe("E2E - Criação de Artigos", () => {
     const registerResponse = await request.post(`${apiUrl}/users`, {
       data: { user },
     });
-
-    // Diagnóstico do cadastro
-    const registerBody = await registerResponse.text();
-
-    console.log("Status do cadastro:", registerResponse.status());
 
     expect(registerResponse.status()).toBe(201);
 
@@ -324,51 +320,54 @@ test.describe("E2E - Criação de Artigos", () => {
         name: "Publish Article",
       })
     ).toBeVisible();
-
-    console.log("Erro HTTP 500 simulado e interface permaneceu funcional!");
   });
 
   // ==================================================
   // TEARDOWN - LIMPEZA AUTOMÁTICA
   // ==================================================
 
-  test.afterEach(async ({ request }) => {
-    if (!cleanupData || !cleanupData.articleSlug) {
+  test.afterEach(async ({ request }, testInfo) => {
+    // Recuperar os dados de limpeza deste teste
+    const testCleanupData = cleanupData.get(testInfo);
+
+    if (!testCleanupData || !testCleanupData.articleSlug) {
       return;
     }
 
-    // 1. Excluir artigo criado durante o teste
-    const deleteResponse = await request.delete(
-      `${cleanupData.apiUrl}/articles/${encodeURIComponent(
-        cleanupData.articleSlug
-      )}`,
-      {
-        headers: {
-          Authorization: `Token ${cleanupData.authToken}`,
-        },
-      }
-    );
+    try {
+      // 1. Excluir artigo criado durante o teste
+      const deleteResponse = await request.delete(
+        `${testCleanupData.apiUrl}/articles/${encodeURIComponent(
+          testCleanupData.articleSlug
+        )}`,
+        {
+          headers: {
+            Authorization: `Token ${testCleanupData.authToken}`,
+          },
+        }
+      );
 
-    // 2. Validar exclusão
-    expect([200, 204]).toContain(deleteResponse.status());
+      // 2. Validar exclusão
+      expect([200, 204]).toContain(deleteResponse.status());
 
-    // 3. Confirmar que o artigo realmente foi excluído
-    const verificationResponse = await request.get(
-      `${cleanupData.apiUrl}/articles/${encodeURIComponent(
-        cleanupData.articleSlug
-      )}`,
-      {
-        headers: {
-          Authorization: `Token ${cleanupData.authToken}`,
-        },
-      }
-    );
+      // 3. Confirmar que o artigo realmente foi excluído
+      const verificationResponse = await request.get(
+        `${testCleanupData.apiUrl}/articles/${encodeURIComponent(
+          testCleanupData.articleSlug
+        )}`,
+        {
+          headers: {
+            Authorization: `Token ${testCleanupData.authToken}`,
+          },
+        }
+      );
 
-    expect(verificationResponse.status()).toBe(404);
+      expect(verificationResponse.status()).toBe(404);
 
-    console.log("Artigo excluído com sucesso!");
-
-    // 4. Limpar dados armazenados
-    cleanupData = null;
+      console.log("Artigo excluído com sucesso!");
+    } finally {
+      // 4. Remover os dados de limpeza deste teste
+      cleanupData.delete(testInfo);
+    }
   });
 });
