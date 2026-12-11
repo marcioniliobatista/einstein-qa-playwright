@@ -1,3 +1,4 @@
+import { ArticlePage } from "../../pages/ArticlePage";
 import { test, expect } from "@playwright/test";
 
 // Dados necessários para a limpeza do teste
@@ -64,6 +65,9 @@ test.describe("E2E - Criação de Artigos", () => {
 
     expect(authToken).toBeTruthy();
 
+    // Inicializar Page Object
+    const articlePage = new ArticlePage(page);
+
     // Preparar dados para o teardown
     cleanupData = {
       apiUrl,
@@ -92,22 +96,14 @@ test.describe("E2E - Criação de Artigos", () => {
     };
 
     // 11. Acessar formulário de publicação
-    await page
-      .getByRole("link", {
-        name: /new article/i,
-      })
-      .click();
+    await articlePage.openNewArticleForm();
 
     // 12. Preencher os campos
-    await page.getByPlaceholder("Article Title").fill(article.title);
-
-    await page
-      .getByPlaceholder("What's this article about?")
-      .fill(article.description);
-
-    await page
-      .getByPlaceholder("Write your article (in markdown)")
-      .fill(article.body);
+    await articlePage.fillArticle(
+      article.title,
+      article.description,
+      article.body
+    );
 
     // 13. Preparar captura da resposta de publicação
     const articleResponsePromise = page.waitForResponse((response) => {
@@ -120,11 +116,7 @@ test.describe("E2E - Criação de Artigos", () => {
     });
 
     // Publicar artigo
-    await page
-      .getByRole("button", {
-        name: "Publish Article",
-      })
-      .click();
+    await articlePage.publishArticle();
 
     // Capturar resposta da API
     const articleResponse = await articleResponsePromise;
@@ -144,13 +136,9 @@ test.describe("E2E - Criação de Artigos", () => {
     cleanupData.articleSlug = articleSlug;
 
     // 15. Validar publicação na página do artigo
-    await expect(
-      page.getByRole("heading", {
-        name: article.title,
-      })
-    ).toBeVisible();
+    await articlePage.validateArticleTitle(article.title);
 
-    await expect(page.getByText(article.body, { exact: true })).toBeVisible();
+    await articlePage.validateArticleBody(article.body);
 
     // 16. Retornar para a página inicial
     await page
@@ -199,7 +187,6 @@ test.describe("E2E - Criação de Artigos", () => {
     const registerBody = await registerResponse.text();
 
     console.log("Status do cadastro:", registerResponse.status());
-    console.log("Resposta do cadastro:", registerBody);
 
     expect(registerResponse.status()).toBe(201);
 
@@ -328,6 +315,9 @@ test.describe("E2E - Criação de Artigos", () => {
     await expect(
       page.getByPlaceholder("Write your article (in markdown)")
     ).toHaveValue(article.body);
+
+    // Validar mensagem de erro apresentada pela aplicação
+    await expect(page.getByText("Internal Server Error")).toBeVisible();
 
     await expect(
       page.getByRole("button", {
