@@ -21,16 +21,19 @@ A automação contempla validações de autenticação, contratos de API, criaç
 
 ```text
 einstein-qa-playwright/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── data/
 ├── fixtures/
 ├── pages/
-│ └── ArticlePage.ts
+│   └── ArticlePage.ts
 ├── tests/
-│ ├── api/
-│ │ ├── articles.spec.ts
-│ │ └── authentication.spec.ts
-│ └── e2e/
-│     └── articles.spec.ts
+│   ├── api/
+│   │   ├── articles.spec.ts
+│   │   └── authentication.spec.ts
+│   └── e2e/
+│       └── articles.spec.ts
 ├── utils/
 ├── .env.example
 ├── .gitignore
@@ -134,35 +137,41 @@ API_BASE_URL=https://conduit-api.bondaracademy.com/api
 
 ## 6. Execução dos testes
 
-Executar todos os testes:
+### Executar todos os testes
 
 ```bash
 npm test
 ```
 
-Executar somente os testes de API:
+O comando executa toda a suíte de testes em modo headless (sem abrir o navegador), que é o comportamento padrão do Playwright.
+
+### Executar somente os testes de API
 
 ```bash
 npm run test:api
 ```
 
-Executar somente os testes E2E:
+### Executar somente os testes End-to-End (E2E)
 
 ```bash
 npm run test:e2e
 ```
 
-Executar em modo visual:
+### Executar em modo visual
 
 ```bash
 npx playwright test --headed
 ```
 
-Executar em modo de depuração:
+Abre o navegador durante a execução dos testes, permitindo acompanhar as interações com a aplicação.
+
+### Executar em modo de depuração
 
 ```bash
 npx playwright test --debug
 ```
+
+Abre o Playwright Inspector para permitir a análise passo a passo da execução.
 
 ## 7. Relatórios
 
@@ -174,18 +183,43 @@ npm run test:report
 
 O Playwright também disponibiliza evidências de execução, como screenshots, vídeos e traces, conforme a configuração do projeto.
 
-## 8. Configurações de qualidade
+## 8. Integração Contínua (CI/CD)
 
-O projeto utiliza configurações de execução e controle de qualidade, incluindo:
+O projeto utiliza GitHub Actions para executar automaticamente os testes automatizados.
 
-- Execução paralela de testes.
-- Isolamento de execução.
-- Configuração de timeout.
-- Retentativas em ambiente de CI.
-- Captura de evidências em falhas.
-- Relatórios HTML e de execução em lista.
+O workflow está definido em `.github/workflows/ci.yml` e é acionado nos seguintes eventos:
 
-## 9. Considerações finais
+- Push na branch `master`.
+- Pull Requests direcionados à branch `master`.
+- Execução manual pelo GitHub Actions.
+
+Durante a execução, o pipeline realiza:
+
+1. Checkout do repositório.
+2. Configuração do Node.js.
+3. Instalação das dependências.
+4. Instalação do navegador Chromium.
+5. Execução de toda a suíte de testes em modo headless.
+6. Armazenamento dos relatórios do Playwright como artefatos.
+
+Os relatórios ficam disponíveis no GitHub Actions por 14 dias, inclusive quando ocorre falha na execução dos testes.
+
+## 9. Configurações de qualidade e prevenção de Flakiness
+
+O projeto adota práticas para aumentar a estabilidade, previsibilidade e confiabilidade dos testes automatizados.
+
+As principais estratégias utilizadas são:
+
+- **Seletores resilientes:** utilização de seletores semânticos do Playwright, como `getByRole`, `getByPlaceholder` e `getByText`.
+- **Sincronização automática:** utilização das esperas automáticas do Playwright e de `expect` para aguardar as condições esperadas, evitando esperas fixas.
+- **Isolamento de dados:** geração de usuários e artigos com identificadores únicos para evitar conflitos entre execuções.
+- **Limpeza de dados:** exclusão dos artigos criados por meio do `afterEach`, evitando acúmulo de dados no ambiente.
+- **Execução controlada:** configuração de execução paralela local e controle de workers e retentativas no ambiente de CI.
+- **Diagnóstico de falhas:** captura de screenshots, vídeos e traces para facilitar a investigação de problemas.
+- **Sincronização de requisições:** utilização de `waitForResponse` para validar respostas da API durante os fluxos E2E.
+- **Simulação de falhas:** utilização de Network Mocking para validar o comportamento da interface diante de erros do servidor.
+
+## 10. Considerações finais
 
 O projeto demonstra a aplicação de práticas de automação de testes de API e interface web, com foco em confiabilidade, validação de comportamento, isolamento de dados e tratamento de falhas.
 
